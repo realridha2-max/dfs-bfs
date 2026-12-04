@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Belajar Pre-order, In-order & Post-order Pohon</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f8fafc;
+    }
+    .node-circle {
+      transition: all 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+      cursor: pointer;
+    }
+    .node-circle:hover {
+      filter: brightness(0.95);
+    }
+    .pulse-ring {
+      animation: pulseRing 1.4s infinite;
+      transform-origin: center;
+      transform-box: fill-box;
+    }
+    @keyframes pulseRing {
+      0% { transform: scale(1); opacity: 0.85; }
+      70% { transform: scale(1.38); opacity: 0; }
+      100% { transform: scale(1.38); opacity: 0; }
+    }
+    /* Custom scrollbar untuk urutan hasil */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased pb-12">
+
+  <!-- Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+      <div>
+        <h1 class="text-lg sm:text-xl font-extrabold text-slate-900 flex items-center gap-2">
+          <span class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-blue-600 text-white text-sm font-bold shadow">🌳</span>
+          Simulator Traversal Pohon (Tree)
+        </h1>
+        <p class="text-xs sm:text-sm text-slate-500">Pohon Uji Coba: 5 Level, 17 Node, 7 Daun (Oranye)</p>
+      </div>
+      <div class="flex items-center gap-2 text-xs font-medium">
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-100 text-blue-800 border border-blue-200">
+          <span class="w-2.5 h-2.5 rounded-full bg-blue-400"></span> Punya Anak
+        </span>
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-orange-100 text-orange-800 border border-orange-200">
+          <span class="w-2.5 h-2.5 rounded-full bg-orange-400"></span> Daun (Leaf)
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 pt-5 space-y-6">
+
+    <!-- Panel Kontrol Traversal -->
+    <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-blue-600">Langkah 1: Pilih Metode Jalan</span>
+          <h2 class="text-base sm:text-lg font-bold text-slate-900">Pencet salah satu tombol di bawah untuk melihat jalannya:</h2>
+        </div>
+
+        <!-- 3 Tombol Utama -->
+        <div class="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap">
+          <button id="btn-preorder" onclick="startTraversal('preorder')"
+            class="px-3 sm:px-5 py-3 rounded-xl font-bold text-xs sm:text-sm transition-all shadow-sm border-2 border-indigo-600 bg-indigo-600 text-white hover:bg-indigo-700 active:scale-95">
+            1. Pre-order
+          </button>
+          <button id="btn-inorder" onclick="startTraversal('inorder')"
+            class="px-3 sm:px-5 py-3 rounded-xl font-bold text-xs sm:text-sm transition-all shadow-sm border-2 border-emerald-600 bg-white text-emerald-700 hover:bg-emerald-50 active:scale-95">
+            2. In-order
+          </button>
+          <button id="btn-postorder" onclick="startTraversal('postorder')"
+            class="px-3 sm:px-5 py-3 rounded-xl font-bold text-xs sm:text-sm transition-all shadow-sm border-2 border-amber-600 bg-white text-amber-700 hover:bg-amber-50 active:scale-95">
+            3. Post-order
+          </button>
+        </div>
+      </div>
+
+      <!-- Kontrol Pemutar (Play/Pause, Step, Reset, Kecepatan) -->
+      <div class="mt-4 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <button id="btn-prev" onclick="stepBackward()" title="Mundur 1 Langkah"
+            class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs sm:text-sm transition active:scale-95">
+            ⏮ Mundur
+          </button>
+          <button id="btn-playpause" onclick="togglePlayPause()"
+            class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs sm:text-sm transition active:scale-95">
+            ⏸ Jeda
+          </button>
+          <button id="btn-next" onclick="stepForward()" title="Maju 1 Langkah"
+            class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs sm:text-sm transition active:scale-95">
+            Maju ⏭
+          </button>
+          <button onclick="resetTraversal()"
+            class="px-3 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 font-semibold text-xs sm:text-sm transition active:scale-95">
+            🔄 Ulang
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2 text-xs sm:text-sm text-slate-600">
+          <label for="speed-range" class="font-medium">Kecepatan:</label>
+          <input id="speed-range" type="range" min="250" max="1600" step="150" value="850"
+            class="w-24 sm:w-32 accent-indigo-600 cursor-pointer" oninput="updateSpeed(this.value)" />
+          <span id="speed-label" class="font-semibold text-slate-800 w-14">Normal</span>
+        </div>
+      </div>
+
+      <!-- Kotak Penjelasan Singkat Mode Aktif -->
+      <div id="mode-banner" class="mt-4 p-3.5 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-950 text-xs sm:text-sm leading-relaxed">
+        <!-- Diisi otomatis oleh JavaScript -->
+      </div>
+    </section>
+
+    <!-- Area Utama: Visualisasi Pohon + Inspector Node -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- Kanvas Pohon SVG (7 kolom di desktop) -->
+      <section class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 p-3 sm:p-5 shadow-sm">
+        <div class="flex items-center justify-between mb-2 px-1">
+          <span class="text-xs font-semibold text-slate-500">💡 Tips: Klik huruf mana saja pada pohon untuk cek Parent & Child-nya!</span>
+          <span id="step-counter" class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">Langkah 0 / 17</span>
+        </div>
+
+        <!-- SVG Pohon Persis Gambar -->
+        <div class="w-full overflow-x-auto">
+          <svg id="tree-svg" viewBox="0 0 760 470" class="w-full h-auto min-w-[540px] select-none">
+            <!-- Label Level di Kiri -->
+            <g class="text-[13px] fill-slate-400 font-medium">
+              <text x="18" y="48">Level 1</text>
+              <text x="18" y="138">Level 2</text>
+              <text x="18" y="228">Level 3</text>
+              <text x="18" y="318">Level 4</text>
+              <text x="18" y="408">Level 5</text>
+            </g>
+
+            <!-- Garis bantu level tipis -->
+            <g stroke="#f1f5f9" stroke-width="1" stroke-dasharray="4 4">
+              <line x1="80" y1="44" x2="730" y2="44" />
+              <line x1="80" y1="134" x2="730" y2="134" />
+              <line x1="80" y1="224" x2="730" y2="224" />
+              <line x1="80" y1="314" x2="730" y2="314" />
+              <line x1="80" y1="404" x2="730" y2="404" />
+            </g>
+
+            <!-- Container Garis Cabang (Edges) -->
+            <g id="edges-layer"></g>
+
+            <!-- Container Lingkaran Node -->
+            <g id="nodes-layer"></g>
+          </svg>
+        </div>
+
+        <!-- Penjelasan Narasi Langkah Saat Ini -->
+        <div class="mt-3 p-3.5 rounded-xl bg-slate-900 text-white text-xs sm:text-sm flex items-start gap-3">
+          <span class="text-lg leading-none mt-0.5">👉</span>
+          <div>
+            <div class="font-bold text-amber-300 text-xs uppercase tracking-wider mb-0.5">Apa yang sedang terjadi?</div>
+            <p id="live-narration" class="text-slate-100 leading-relaxed">
+              Pilih salah satu tombol <b>Pre-order</b>, <b>In-order</b>, atau <b>Post-order</b> di atas untuk mulai berjalan!
+            </p>
+          </div>
+        </div>
+
+        <!-- Deretan Hasil Urutan Kunjungan -->
+        <div class="mt-4">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-600">Urutan Node yang Sudah Dikunjungi:</span>
+            <button onclick="copyResult()" class="text-xs font-semibold text-indigo-600 hover:text-indigo-800 underline">
+              Salin Urutan
+            </button>
+          </div>
+          <div id="visited-sequence" class="min-h-[48px] p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center gap-1.5">
+            <span class="text-xs text-slate-400 italic">Belum ada node yang dikunjungi...</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Panel Samping: Detail Akar, Parent, Child, Leaf (4 kolom di desktop) -->
+      <aside class="lg:col-span-4 space-y-4">
+
+        <!-- Kartu Inspeksi Node Terpilih -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+          <span class="text-xs font-bold uppercase tracking-wider text-purple-600">Inspektor Hubungan Node</span>
+          <h3 class="text-base font-bold text-slate-900 mt-0.5">Info Akar, Parent & Child</h3>
+          <p class="text-xs text-slate-500 mb-3">Klik lingkaran huruf pada gambar pohon untuk melihat silsilahnya:</p>
+
+          <div id="node-inspector" class="rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-2.5 text-sm">
+            <!-- Diisi otomatis -->
+          </div>
+        </div>
+
+        <!-- Ringkasan Cepat Struktur Pohon Ini -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3">
+          <h3 class="text-base font-bold text-slate-900">📌 Kamus Singkat Pohon Ini</h3>
+
+          <div class="p-3 rounded-xl bg-blue-50 border border-blue-100 text-xs sm:text-sm">
+            <div class="font-bold text-blue-900">1. Akar (Root) = Node <span class="px-1.5 py-0.5 bg-blue-600 text-white rounded font-bold">A</span></div>
+            <p class="text-blue-800 mt-1">Paling atas (Level 1). Dia tidak punya Parent (induk), tapi punya 3 anak: <b>B, C, D</b>.</p>
+          </div>
+
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm">
+            <div class="font-bold text-slate-900">2. Parent (Induk) & Child (Anak)</div>
+            <p class="text-slate-700 mt-1">
+              <b>Parent</b> adalah node di atas yang punya cabang ke bawah. <b>Child</b> adalah cabang langsung di bawahnya.<br/>
+              <span class="text-slate-500 text-xs">Contoh: <b>B</b> adalah Parent dari <b>E</b> dan <b>F</b>. Sebaliknya, <b>E</b> & <b>F</b> adalah Child dari <b>B</b>.</span>
+            </p>
+          </div>
+
+          <div class="p-3 rounded-xl bg-orange-50 border border-orange-200 text-xs sm:text-sm">
+            <div class="font-bold text-orange-900">3. Daun (Leaf) = 7 Node Oranye</div>
+            <p class="text-orange-800 mt-1">
+              Node paling ujung yang <b>tidak punya anak lagi</b>:<br/>
+              <span class="font-bold tracking-wide">P, K, L, Q, N, O, I</span>
+            </p>
+          </div>
+        </div>
+
+      </aside>
+    </div>
+
+    <!-- Panduan Super Mudah Dipahami -->
+    <section class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+      <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 mb-1">🧠 Cara Paling Mudah Memahami Ketiganya (Mulai dari Mana?)</h2>
+      <p class="text-xs sm:text-sm text-slate-500 mb-5">
+        Kunci utamanya: Semua traversal <b>selalu start dari Akar paling atas (A)</b>, dan selalu bergerak dari <b>KIRI ke KANAN</b>. Bedanya cuma <b>kapan huruf Induk (Parent)-nya dicatat</b>!
+      </p>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <!-- Pre-order -->
+        <div class="rounded-2xl border-2 border-indigo-100 bg-indigo-50/50 p-4 flex flex-col justify-between">
+          <div>
+            <div class="inline-block px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-xs font-bold mb-2">1. PRE-ORDER</div>
+            <h3 class="font-bold text-slate-900 text-base">Rumus: <span class="text-indigo-700">INDUK → KIRI → KANAN</span></h3>
+            <p class="text-xs sm:text-sm text-slate-700 mt-2 leading-relaxed">
+              <b>Mulai dari mana?</b> Langsung mulai & catat dari <b>Akar (A)</b> paling atas!
+            </p>
+            <ul class="text-xs text-slate-600 mt-2 space-y-1 list-disc pl-4">
+              <li>Setiap ketemu node, <b>langsung catat hurufnya dulu</b>.</li>
+              <li>Setelah dicatat, turun ke anak paling kiri sampai mentok daun.</li>
+              <li>Baru geser ke anak sebelahnya (kanan).</li>
+            </ul>
+          </div>
+          <div class="mt-3 pt-2.5 border-t border-indigo-200 text-xs font-mono text-indigo-900 break-words">
+            <b>Hasil:</b> A, B, E, J, P, K, F, L, C, G, M, Q, D, H, N, O, I
+          </div>
+        </div>
+
+        <!-- In-order -->
+        <div class="rounded-2xl border-2 border-emerald-100 bg-emerald-50/50 p-4 flex flex-col justify-between">
+          <div>
+            <div class="inline-block px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-bold mb-2">2. IN-ORDER</div>
+            <h3 class="font-bold text-slate-900 text-base">Rumus: <span class="text-emerald-700">KIRI → INDUK → KANAN</span></h3>
+            <p class="text-xs sm:text-sm text-slate-700 mt-2 leading-relaxed">
+              <b>Mulai dari mana?</b> Start dari A, tapi <b>jangan dicatat dulu!</b> Turun terus ke anak paling kiri sampai mentok daun terbawah (<b>P</b>).
+            </p>
+            <ul class="text-xs text-slate-600 mt-2 space-y-1 list-disc pl-4">
+              <li>Catat <b>Anak Pertama (paling kiri)</b> dulu.</li>
+              <li>Naik satu langkah, baru catat <b>Induk (Parent)</b>-nya.</li>
+              <li>Lalu turun ke <b>sisa anak di kanannya</b>.</li>
+            </ul>
+          </div>
+          <div class="mt-3 pt-2.5 border-t border-emerald-200 text-xs font-mono text-emerald-900 break-words">
+            <b>Hasil:</b> P, J, E, K, B, L, F, A, Q, M, G, C, N, H, O, D, I
+          </div>
+        </div>
+
+        <!-- Post-order -->
+        <div class="rounded-2xl border-2 border-amber-100 bg-amber-50/50 p-4 flex flex-col justify-between">
+          <div>
+            <div class="inline-block px-2.5 py-1 rounded-lg bg-amber-600 text-white text-xs font-bold mb-2">3. POST-ORDER</div>
+            <h3 class="font-bold text-slate-900 text-base">Rumus: <span class="text-amber-700">KIRI → KANAN → INDUK</span></h3>
+            <p class="text-xs sm:text-sm text-slate-700 mt-2 leading-relaxed">
+              <b>Mulai dari mana?</b> Start dari A, tahan dulu! Turun sampai ke <b>daun paling kiri bawah (P)</b>.
+            </p>
+            <ul class="text-xs text-slate-600 mt-2 space-y-1 list-disc pl-4">
+              <li>Selesaikan & catat <b>semua anak (kiri sampai kanan)</b> terlebih dahulu.</li>
+              <li><b>Induk (Parent) selalu dicatat paling terakhir</b> setelah semua anaknya selesai.</li>
+              <li>Makanya Akar <b>A</b> pasti muncul paling akhir!</li>
+            </ul>
+          </div>
+          <div class="mt-3 pt-2.5 border-t border-amber-200 text-xs font-mono text-amber-900 break-words">
+            <b>Hasil:</b> P, J, K, E, L, F, B, Q, M, G, C, N, O, H, I, D, A
+          </div>
+        </div>
+      </div>
+
+      <!-- Tabel Lengkap Parent & Child Semua Node -->
+      <div class="mt-6 pt-5 border-t border-slate-200">
+        <h3 class="text-base font-bold text-slate-900 mb-3">📋 Daftar Lengkap Akar, Parent, Child & Daun Semua Node (A – Q)</h3>
+        <div class="overflow-x-auto rounded-xl border border-slate-200">
+          <table class="w-full text-left text-xs sm:text-sm">
+            <thead class="bg-slate-100 text-slate-700 font-bold">
+              <tr>
+                <th class="py-2.5 px-3">Node</th>
+                <th class="py-2.5 px-3">Level</th>
+                <th class="py-2.5 px-3">Status / Peran</th>
+                <th class="py-2.5 px-3">Parent (Induk)</th>
+                <th class="py-2.5 px-3">Child (Anak-anak)</th>
+              </tr>
+            </thead>
+            <tbody id="family-table-body" class="divide-y divide-slate-200 bg-white">
+              <!-- Diisi otomatis oleh JavaScript -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Toast Notifikasi Salin -->
+  <div id="toast" class="fixed bottom-5 right-5 bg-slate-900 text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-xl shadow-lg opacity-0 pointer-events-none transition-opacity duration-300 z-50">
+    Urutan berhasil disalin!
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. DATA STRUKTUR POHON (PERSIS SEPERTI GAMBAR)
+    // =========================================================================
+    const treeData = {
+      A: { id: 'A', level: 1, x: 410, y: 44,  parent: null, children: ['B', 'C', 'D'], isLeaf: false },
+      B: { id: 'B', level: 2, x: 235, y: 134, parent: 'A',  children: ['E', 'F'],      isLeaf: false },
+      C: { id: 'C', level: 2, x: 400, y: 134, parent: 'A',  children: ['G'],           isLeaf: false },
+      D: { id: 'D', level: 2, x: 595, y: 134, parent: 'A',  children: ['H', 'I'],      isLeaf: false },
+      E: { id: 'E', level: 3, x: 175, y: 224, parent: 'B',  children: ['J', 'K'],      isLeaf: false },
+      F: { id: 'F', level: 3, x: 295, y: 224, parent: 'B',  children: ['L'],           isLeaf: false },
+      G: { id: 'G', level: 3, x: 400, y: 224, parent: 'C',  children: ['M'],           isLeaf: false },
+      H: { id: 'H', level: 3, x: 530, y: 224, parent: 'D',  children: ['N', 'O'],      isLeaf: false },
+      I: { id: 'I', level: 3, x: 665, y: 224, parent: 'D',  children: [],              isLeaf: true  },
+      J: { id: 'J', level: 4, x: 130, y: 314, parent: 'E',  children: ['P'],           isLeaf: false },
+      K: { id: 'K', level: 4, x: 215, y: 314, parent: 'E',  children: [],              isLeaf: true  },
+      L: { id: 'L', level: 4, x: 295, y: 314, parent: 'F',  children: [],              isLeaf: true  },
+      M: { id: 'M', level: 4, x: 400, y: 314, parent: 'G',  children: ['Q'],           isLeaf: false },
+      N: { id: 'N', level: 4, x: 490, y: 314, parent: 'H',  children: [],              isLeaf: true  },
+      O: { id: 'O', level: 4, x: 575, y: 314, parent: 'H',  children: [],              isLeaf: true  },
+      P: { id: 'P', level: 5, x: 130, y: 404, parent: 'J',  children: [],              isLeaf: true  },
+      Q: { id: 'Q', level: 5, x: 400, y: 404, parent: 'M',  children: [],              isLeaf: true  }
+    };
+
+    const nodeOrderList = ['A','B','C','D','E','F','G','H','I','J','K','L','M','N','O','P','Q'];
+
+    // =========================================================================
+    // 2. ALGORITMA TRAVERSAL + PENJELASAN LANGKAH DEMI LANGKAH
+    // =========================================================================
+    function generateSteps(mode) {
+      const steps = [];
+
+      function traverse(nodeId) {
+        const node = treeData[nodeId];
+        const children = node.children;
+
+        if (mode === 'preorder') {
+          // PRE-ORDER: Induk dulu -> lalu semua anak dari kiri ke kanan
+          let reason = '';
+          if (nodeId === 'A') {
+            reason = `Mulai dari Akar (A)! Karena Pre-order (Induk → Kiri → Kanan), langsung catat <b>A</b> dulu, lalu turun ke anak kirinya (<b>B</b>).`;
+          } else if (node.isLeaf) {
+            reason = `Sampai di Daun <b>${nodeId}</b> (anak dari ${node.parent}). Catat <b>${nodeId}</b>! Karena tidak punya anak lagi, kita naik kembali.`;
+          } else {
+            reason = `Masuk ke cabang <b>${nodeId}</b> (anak dari ${node.parent}). Catat induk <b>${nodeId}</b> dulu, lalu lanjut ke anak kirinya (<b>${children[0]}</b>).`;
+          }
+          steps.push({ nodeId, reason });
+
+          for (let child of children) {
+            traverse(child);
+          }
+        }
+        else if (mode === 'inorder') {
+          // IN-ORDER (General Tree): Anak pertama (paling kiri) -> Induk -> Sisa anak (kiri ke kanan)
+          if (children.length > 0) {
+            traverse(children[0]);
+          }
+
+          let reason = '';
+          if (node.isLeaf) {
+            reason = `Mentok di Daun <b>${nodeId}</b> (anak dari ${node.parent}). Karena tidak punya anak kiri lagi, catat <b>${nodeId}</b>!`;
+          } else if (nodeId === 'A') {
+            reason = `Semua cabang kiri dari A (sub-pohon B) sudah selesai! Sekarang giliran mencatat Akar <b>A</b>, lalu lanjut ke cabang kanan (<b>C</b> dan <b>D</b>).`;
+          } else if (children.length === 1) {
+            reason = `Anak tunggal dari ${nodeId} (yaitu <b>${children[0]}</b>) sudah dicatat. Sekarang naik dan catat induknya: <b>${nodeId}</b>.`;
+          } else {
+            reason = `Anak kiri dari ${nodeId} (<b>${children[0]}</b>) sudah selesai! Sekarang catat induknya: <b>${nodeId}</b>, lalu lanjut ke anak kanannya (<b>${children[1]}</b>).`;
+          }
+          steps.push({ nodeId, reason });
+
+          for (let i = 1; i < children.length; i++) {
+            traverse(children[i]);
+          }
+        }
+        else if (mode === 'postorder') {
+          // POST-ORDER: Semua anak dari kiri ke kanan -> terakhir Induk
+          for (let child of children) {
+            traverse(child);
+          }
+
+          let reason = '';
+          if (node.isLeaf) {
+            reason = `Sampai di Daun paling bawah <b>${nodeId}</b> (anak dari ${node.parent}). Tidak punya anak lagi, langsung catat <b>${nodeId}</b>!`;
+          } else if (nodeId === 'A') {
+            reason = `Semua anak & cucu di bawah A (B, C, D) sudah selesai dicatat! Terakhir barulah Akar <b>A</b> dicatat sebagai penutup.`;
+          } else {
+            reason = `Semua anak di bawah <b>${nodeId}</b> (${children.join(', ')}) sudah selesai dicatat! Sekarang baru catat induknya: <b>${nodeId}</b>.`;
+          }
+          steps.push({ nodeId, reason });
+        }
+      }
+
+      traverse('A');
+      return steps;
+    }
+
+    // =========================================================================
+    // 3. STATE APLIKASI
+    // =========================================================================
+    let currentMode = 'preorder';
+    let steps = [];
+    let currentStepIndex = -1; // -1 artinya belum mulai
+    let isPlaying = false;
+    let timerId = null;
+    let speedMs = 850;
+    let selectedNodeId = 'A';
+
+    // =========================================================================
+    // 4. RENDER SVG POHON
+    // =========================================================================
+    function renderTreeSVG() {
+      const edgesLayer = document.getElementById('edges-layer');
+      const nodesLayer = document.getElementById('nodes-layer');
+      edgesLayer.innerHTML = '';
+      nodesLayer.innerHTML = '';
+
+      // Gambar garis (edges)
+      nodeOrderList.forEach(id => {
+        const parentNode = treeData[id];
+        parentNode.children.forEach(childId => {
+          const childNode = treeData[childId];
+          const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+          line.setAttribute('x1', parentNode.x);
+          line.setAttribute('y1', parentNode.y);
+          line.setAttribute('x2', childNode.x);
+          line.setAttribute('y2', childNode.y);
+          line.setAttribute('stroke', '#94a3b8');
+          line.setAttribute('stroke-width', '2.2');
+          line.setAttribute('id', `edge-${id}-${childId}`);
+          edgesLayer.appendChild(line);
+        });
+      });
+
+      // Gambar lingkaran node
+      nodeOrderList.forEach(id => {
+        const node = treeData[id];
+        const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        g.setAttribute('class', 'node-circle');
+        g.setAttribute('onclick', `inspectNode('${id}')`);
+
+        // Ring animasi aktif (tersembunyi secara default)
+        const pulse = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        pulse.setAttribute('cx', node.x);
+        pulse.setAttribute('cy', node.y);
+        pulse.setAttribute('r', '23');
+        pulse.setAttribute('fill', 'none');
+        pulse.setAttribute('stroke', '#4f46e5');
+        pulse.setAttribute('stroke-width', '3');
+        pulse.setAttribute('class', 'pulse-ring hidden');
+        pulse.setAttribute('id', `pulse-${id}`);
+        g.appendChild(pulse);
+
+        // Lingkaran utama
+        const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        circle.setAttribute('cx', node.x);
+        circle.setAttribute('cy', node.y);
+        circle.setAttribute('r', '21');
+        circle.setAttribute('fill', node.isLeaf ? '#fed7aa' : '#dbeafe');
+        circle.setAttribute('stroke', node.isLeaf ? '#9a3412' : '#334155');
+        circle.setAttribute('stroke-width', '2');
+        circle.setAttribute('id', `circle-${id}`);
+        g.appendChild(circle);
+
+        // Teks huruf node
+        const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        text.setAttribute('x', node.x);
+        text.setAttribute('y', node.y + 5);
+        text.setAttribute('text-anchor', 'middle');
+        text.setAttribute('font-size', '14');
+        text.setAttribute('font-weight', '700');
+        text.setAttribute('fill', '#1e293b');
+        text.setAttribute('id', `text-${id}`);
+        text.textContent = id;
+        g.appendChild(text);
+
+        // Badge nomor urutan kecil di kanan atas lingkaran
+        const badgeBg = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        badgeBg.setAttribute('cx', node.x + 17);
+        badgeBg.setAttribute('cy', node.y - 16);
+        badgeBg.setAttribute('r', '9.5');
+        badgeBg.setAttribute('fill', '#0f172a');
+        badgeBg.setAttribute('class', 'hidden');
+        badgeBg.setAttribute('id', `badge-bg-${id}`);
+        g.appendChild(badgeBg);
+
+        const badgeTxt = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        badgeTxt.setAttribute('x', node.x + 17);
+        badgeTxt.setAttribute('y', node.y - 12.5);
+        badgeTxt.setAttribute('text-anchor', 'middle');
+        badgeTxt.setAttribute('font-size', '10');
+        badgeTxt.setAttribute('font-weight', '700');
+        badgeTxt.setAttribute('fill', '#ffffff');
+        badgeTxt.setAttribute('class', 'hidden');
+        badgeTxt.setAttribute('id', `badge-txt-${id}`);
+        g.appendChild(badgeTxt);
+
+        nodesLayer.appendChild(g);
+      });
+    }
+
+    // =========================================================================
+    // 5. UPDATE VISUAL BERDASARKAN LANGKAH AKTIF
+    // =========================================================================
+    function updateVisualState() {
+      const visitedSet = new Map(); // id -> urutan ke-berapa (1..17)
+      for (let i = 0; i <= currentStepIndex; i++) {
+        visitedSet.set(steps[i].nodeId, i + 1);
+      }
+
+      const activeNodeId = currentStepIndex >= 0 ? steps[currentStepIndex].nodeId : null;
+
+      // Warna tema berdasarkan mode
+      const themeColors = {
+        preorder:  { activeFill: '#4f46e5', activeStroke: '#312e81', visitedFill: '#c7d2fe', visitedStroke: '#4338ca' },
+        inorder:   { activeFill: '#059669', activeStroke: '#064e3b', visitedFill: '#a7f3d0', visitedStroke: '#047857' },
+        postorder: { activeFill: '#d97706', activeStroke: '#78350f', visitedFill: '#fde68a', visitedStroke: '#b45309' }
+      }[currentMode];
+
+      nodeOrderList.forEach(id => {
+        const node = treeData[id];
+        const circle = document.getElementById(`circle-${id}`);
+        const text = document.getElementById(`text-${id}`);
+        const pulse = document.getElementById(`pulse-${id}`);
+        const badgeBg = document.getElementById(`badge-bg-${id}`);
+        const badgeTxt = document.getElementById(`badge-txt-${id}`);
+
+        if (id === activeNodeId) {
+          // Sedang dikunjungi sekarang!
+          circle.setAttribute('fill', themeColors.activeFill);
+          circle.setAttribute('stroke', themeColors.activeStroke);
+          circle.setAttribute('stroke-width', '3.5');
+          text.setAttribute('fill', '#ffffff');
+
+          pulse.setAttribute('stroke', themeColors.activeFill);
+          pulse.classList.remove('hidden');
+
+          badgeBg.classList.remove('hidden');
+          badgeTxt.classList.remove('hidden');
+          badgeTxt.textContent = visitedSet.get(id);
+        } else if (visitedSet.has(id)) {
+          // Sudah dikunjungi sebelumnya
+          circle.setAttribute('fill', themeColors.visitedFill);
+          circle.setAttribute('stroke', themeColors.visitedStroke);
+          circle.setAttribute('stroke-width', '2.5');
+          text.setAttribute('fill', '#0f172a');
+
+          pulse.classList.add('hidden');
+
+          badgeBg.classList.remove('hidden');
+          badgeTxt.classList.remove('hidden');
+          badgeTxt.textContent = visitedSet.get(id);
+        } else {
+          // Belum dikunjungi
+          circle.setAttribute('fill', node.isLeaf ? '#fed7aa' : '#dbeafe');
+          circle.setAttribute('stroke', id === selectedNodeId ? '#9333ea' : (node.isLeaf ? '#9a3412' : '#334155'));
+          circle.setAttribute('stroke-width', id === selectedNodeId ? '3.5' : '2');
+          text.setAttribute('fill', '#1e293b');
+
+          pulse.classList.add('hidden');
+          badgeBg.classList.add('hidden');
+          badgeTxt.classList.add('hidden');
+        }
+      });
+
+      // Update counter & narasi
+      document.getElementById('step-counter').textContent = `Langkah ${currentStepIndex + 1} / ${steps.length}`;
+
+      const narrationEl = document.getElementById('live-narration');
+      if (currentStepIndex >= 0) {
+        narrationEl.innerHTML = `<span class="inline-block px-2 py-0.5 rounded bg-white/15 font-bold mr-1.5">Ke-${currentStepIndex + 1} (${activeNodeId})</span> ${steps[currentStepIndex].reason}`;
+        inspectNode(activeNodeId, false); // otomatis tampilkan silsilah node yang sedang dikunjungi
+      } else {
+        narrationEl.innerHTML = `Siap menjalankan <b>${currentMode.toUpperCase()}</b>. Tekan tombol <b>Play</b> atau <b>Maju</b> untuk mulai!`;
+      }
+
+      // Update deretan chip urutan yang sudah dikunjungi
+      const seqContainer = document.getElementById('visited-sequence');
+      if (currentStepIndex < 0) {
+        seqContainer.innerHTML = `<span class="text-xs text-slate-400 italic">Belum ada node yang dikunjungi...</span>`;
+      } else {
+        const chipBg = {
+          preorder: 'bg-indigo-600 text-white',
+          inorder: 'bg-emerald-600 text-white',
+          postorder: 'bg-amber-600 text-white'
+        }[currentMode];
+
+        let html = '';
+        for (let i = 0; i <= currentStepIndex; i++) {
+          const nid = steps[i].nodeId;
+          const isLast = i === currentStepIndex;
+          html += `
+            <span onclick="jumpToStep(${i})" title="Klik untuk lompat ke langkah ${i + 1}"
+              class="cursor-pointer inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold transition transform hover:scale-105 ${isLast ? chipBg + ' ring-2 ring-offset-1 ring-slate-400' : 'bg-white border border-slate-300 text-slate-800'}">
+              <span class="opacity-70 text-[10px]">${i + 1}.</span>${nid}
+            </span>
+          `;
+          if (i < currentStepIndex) {
+            html += `<span class="text-slate-400 text-xs font-bold">→</span>`;
+          }
+        }
+        seqContainer.innerHTML = html;
+      }
+
+      // Update tombol Play/Pause
+      const playBtn = document.getElementById('btn-playpause');
+      if (isPlaying) {
+        playBtn.innerHTML = '⏸ Jeda';
+      } else if (currentStepIndex >= steps.length - 1) {
+        playBtn.innerHTML = '🔄 Putar Ulang';
+      } else {
+        playBtn.innerHTML = '▶ Jalan';
+      }
+    }
+
+    // =========================================================================
+    // 6. KONTROL ANIMASI & INTERAKSI TOMBOL
+    // =========================================================================
+    function startTraversal(mode) {
+      currentMode = mode;
+      steps = generateSteps(mode);
+      currentStepIndex = -1;
+
+      // Update tampilan tombol mode
+      const btns = {
+        preorder:  { el: document.getElementById('btn-preorder'),  active: 'bg-indigo-600 text-white border-indigo-600',   inactive: 'bg-white text-indigo-700 border-indigo-600 hover:bg-indigo-50' },
+        inorder:   { el: document.getElementById('btn-inorder'),   active: 'bg-emerald-600 text-white border-emerald-600', inactive: 'bg-white text-emerald-700 border-emerald-600 hover:bg-emerald-50' },
+        postorder: { el: document.getElementById('btn-postorder'), active: 'bg-amber-600 text-white border-amber-600',     inactive: 'bg-white text-amber-700 border-amber-600 hover:bg-amber-50' }
+      };
+
+      Object.keys(btns).forEach(k => {
+        const b = btns[k];
+        b.el.className = `px-3 sm:px-5 py-3 rounded-xl font-bold text-xs sm:text-sm transition-all shadow-sm border-2 active:scale-95 ${k === mode ? b.active : b.inactive}`;
+      });
+
+      // Update banner penjelasan mode
+      const banner = document.getElementById('mode-banner');
+      if (mode === 'preorder') {
+        banner.className = 'mt-4 p-3.5 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-950 text-xs sm:text-sm leading-relaxed';
+        banner.innerHTML = `<b>Mode Pre-order (Induk → Kiri → Kanan):</b> Mulai langsung dari Akar <b>A</b>! Setiap kali menyentuh node baru, <b>langsung dicatat</b> dulu, baru turun ke anak-anaknya dari kiri ke kanan.`;
+      } else if (mode === 'inorder') {
+        banner.className = 'mt-4 p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-950 text-xs sm:text-sm leading-relaxed';
+        banner.innerHTML = `<b>Mode In-order (Anak Kiri → Induk → Sisa Anak):</b> Mulai dari A, tapi <b>turun dulu sampai daun paling kiri (P)</b>. Catat anak pertama (kiri), naik catat <b>Induk</b>, baru lanjut ke anak kanannya.`;
+      } else {
+        banner.className = 'mt-4 p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-950 text-xs sm:text-sm leading-relaxed';
+        banner.innerHTML = `<b>Mode Post-order (Semua Anak Kiri ke Kanan → Induk Terakhir):</b> Turun dulu ke bawah, selesaikan <b>semua anak</b> dari kiri ke kanan, baru catat <b>Induk</b>-nya paling belakang. Akar <b>A</b> pasti terakhir!`;
+      }
+
+      playAnimation();
+    }
+
+    function playAnimation() {
+      stopTimer();
+      if (currentStepIndex >= steps.length - 1) {
+        currentStepIndex = -1;
+      }
+      isPlaying = true;
+      stepForward(true); // langsung jalan langkah pertama
+      timerId = setInterval(() => {
+        if (currentStepIndex < steps.length - 1) {
+          currentStepIndex++;
+          updateVisualState();
+        } else {
+          stopTimer();
+          updateVisualState();
+        }
+      }, speedMs);
+    }
+
+    function stopTimer() {
+      isPlaying = false;
+      if (timerId) {
+        clearInterval(timerId);
+        timerId = null;
+      }
+    }
+
+    function togglePlayPause() {
+      if (isPlaying) {
+        stopTimer();
+        updateVisualState();
+      } else {
+        playAnimation();
+      }
+    }
+
+    function stepForward(keepPlaying = false) {
+      if (!keepPlaying) stopTimer();
+      if (currentStepIndex < steps.length - 1) {
+        currentStepIndex++;
+        updateVisualState();
+      }
+    }
+
+    function stepBackward() {
+      stopTimer();
+      if (currentStepIndex > 0) {
+        currentStepIndex--;
+        updateVisualState();
+      } else {
+        currentStepIndex = -1;
+        updateVisualState();
+      }
+    }
+
+    function jumpToStep(idx) {
+      stopTimer();
+      currentStepIndex = idx;
+      updateVisualState();
+    }
+
+    function resetTraversal() {
+      stopTimer();
+      currentStepIndex = -1;
+      updateVisualState();
+    }
+
+    function updateSpeed(val) {
+      // Semakin besar slider, semakin cepat (invers delay)
+      const num = parseInt(val, 10);
+      speedMs = 1850 - num;
+      const label = document.getElementById('speed-label');
+      if (num >= 1300) label.textContent = 'Cepat';
+      else if (num >= 750) label.textContent = 'Normal';
+      else label.textContent = 'Pelan';
+
+      if (isPlaying) {
+        playAnimation();
+      }
+    }
+
+    // =========================================================================
+    // 7. INSPEKTOR AKAR, PARENT, CHILD & TABEL KELUARGA POHON
+    // =========================================================================
+    function inspectNode(id, redrawHighlight = true) {
+      selectedNodeId = id;
+      const node = treeData[id];
+      const inspector = document.getElementById('node-inspector');
+
+      let roleBadge = '';
+      if (id === 'A') {
+        roleBadge = `<span class="px-2 py-0.5 rounded-md bg-blue-600 text-white text-xs font-bold">AKAR UTAMA (ROOT)</span>`;
+      } else if (node.isLeaf) {
+        roleBadge = `<span class="px-2 py-0.5 rounded-md bg-orange-500 text-white text-xs font-bold">DAUN (LEAF)</span>`;
+      } else {
+        roleBadge = `<span class="px-2 py-0.5 rounded-md bg-slate-700 text-white text-xs font-bold">PARENT / CABANG INTERNAL</span>`;
+      }
+
+      const parentText = node.parent
+        ? `<span class="font-bold text-slate-900">${node.parent}</span> <span class="text-xs text-slate-500">(di Level ${node.level - 1})</span>`
+        : `<span class="text-slate-500 italic">Tidak ada (karena dia Akar paling atas)</span>`;
+
+      const childrenText = node.children.length > 0
+        ? node.children.map(c => `<span class="inline-block px-2 py-0.5 rounded bg-white border border-slate-300 font-bold text-slate-800 mr-1">${c}</span>`).join('') +
+          `<span class="text-xs text-slate-500 block mt-1">(Total ${node.children.length} anak di Level ${node.level + 1})</span>`
+        : `<span class="text-orange-700 font-medium">Tidak punya anak (ujung / Daun)</span>`;
+
+      inspector.innerHTML = `
+        <div class="flex items-center justify-between border-b border-slate-200 pb-2.5">
+          <div class="flex items-center gap-2.5">
+            <div class="w-10 h-10 rounded-full flex items-center justify-center font-extrabold text-base border-2 ${node.isLeaf ? 'bg-orange-200 border-orange-800 text-orange-950' : 'bg-blue-100 border-slate-700 text-slate-900'}">
+              ${id}
+            </div>
+            <div>
+              <div class="font-extrabold text-slate-900">Node ${id}</div>
+              <div class="text-xs text-slate-500">Posisi: Level ${node.level}</div>
+            </div>
+          </div>
+          ${roleBadge}
+        </div>
+        <div class="grid grid-cols-1 gap-2 pt-1">
+          <div class="bg-white p-2.5 rounded-lg border border-slate-200">
+            <div class="text-[11px] font-bold uppercase text-slate-400">Parent (Induk di atasnya):</div>
+            <div class="mt-0.5">${parentText}</div>
+          </div>
+          <div class="bg-white p-2.5 rounded-lg border border-slate-200">
+            <div class="text-[11px] font-bold uppercase text-slate-400">Child (Anak di bawahnya):</div>
+            <div class="mt-1">${childrenText}</div>
+          </div>
+        </div>
+      `;
+
+      if (redrawHighlight && currentStepIndex < 0) {
+        updateVisualState();
+      }
+    }
+
+    function renderFamilyTable() {
+      const tbody = document.getElementById('family-table-body');
+      tbody.innerHTML = nodeOrderList.map(id => {
+        const n = treeData[id];
+        let role = '';
+        if (id === 'A') role = `<span class="px-2 py-0.5 rounded bg-blue-100 text-blue-800 font-bold text-xs">Akar (Root)</span>`;
+        else if (n.isLeaf) role = `<span class="px-2 py-0.5 rounded bg-orange-100 text-orange-800 font-bold text-xs">Daun (Leaf)</span>`;
+        else role = `<span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold text-xs">Parent / Cabang</span>`;
+
+        return `
+          <tr onclick="inspectNode('${id}')" class="hover:bg-slate-50 cursor-pointer transition">
+            <td class="py-2 px-3 font-extrabold text-slate-900">${id}</td>
+            <td class="py-2 px-3 text-slate-600">Level ${n.level}</td>
+            <td class="py-2 px-3">${role}</td>
+            <td class="py-2 px-3 font-semibold text-slate-800">${n.parent ? n.parent : '- (Akar Utama)'}</td>
+            <td class="py-2 px-3 font-semibold text-slate-800">${n.children.length ? n.children.join(', ') : '- (Tidak ada anak)'}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function copyResult() {
+      if (currentStepIndex < 0) return;
+      const seq = steps.slice(0, currentStepIndex + 1).map(s => s.nodeId).join(' -> ');
+      const tempInput = document.createElement('textarea');
+      tempInput.value = `${currentMode.toUpperCase()}: ${seq}`;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      document.execCommand('copy');
+      document.body.removeChild(tempInput);
+
+      const toast = document.getElementById('toast');
+      toast.classList.remove('opacity-0');
+      setTimeout(() => toast.classList.add('opacity-0'), 2000);
+    }
+
+    // Inisialisasi awal saat halaman dimuat
+    window.onload = function () {
+      renderTreeSVG();
+      renderFamilyTable();
+      inspectNode('A', false);
+      // Muat langkah pre-order tanpa langsung jalan agar user siap menekan
+      currentMode = 'preorder';
+      steps = generateSteps('preorder');
+      document.getElementById('mode-banner').innerHTML =
+        `<b>Mode Pre-order (Induk → Kiri → Kanan):</b> Mulai langsung dari Akar <b>A</b>! Klik tombol <b>Pre-order</b>, <b>In-order</b>, atau <b>Post-order</b> di atas untuk menjalankan animasinya.`;
+      updateVisualState();
+    };
+  </script>
+</body>
+</html>
